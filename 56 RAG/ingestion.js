@@ -21,8 +21,7 @@ const textSplitter = new RecursiveCharacterTextSplitter({
 });
 const chunks = await textSplitter.splitText(text);
 
-// initialize embeddings (embedding model)
-
+// generate dense vectors for the index's embedding field
 const embeddings = new CohereEmbeddings({
   model: "embed-v5.0-fast",
   apiKey: process.env.COHERE_API_KEY,
@@ -30,18 +29,15 @@ const embeddings = new CohereEmbeddings({
 const vectors = await embeddings.embedDocuments(chunks);
 
 // initialize pinecone client
-
 const pc = new Pinecone({ apiKey: process.env.PINECONE_API_KEY });
 const index = pc.Index({
   name: "rag-cohort3",
   host: "https://rag-cohort3-bse8olx.svc.aped-4627-b74a.pinecone.io",
 });
 await index.documents.upsert({
-  documents: vectors.map((vector, index) => {
-    return {
-      _id: `chunk-${index}`,
-      embeddings: vector,
-      content: chunks[index],
-    };
-  }),
+  documents: chunks.map((content, i) => ({
+    _id: `chunk-${i}`,
+    embedding: vectors[i],
+    content,
+  })),
 });
